@@ -6,3 +6,6 @@ dist/
 *.exe
 *.test
 coverage.out
+/data/maps/*.pmtiles
+/data/maps/source/
+/data/maps/routing/

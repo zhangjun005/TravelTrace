@@ -1,0 +1,64 @@
+name: traveltrace
+
+x-valhalla: &valhalla
+  image: traveltrace-valhalla:3.9.1
+  build:
+    context: ./deploy/maps
+    dockerfile: valhalla.Dockerfile
+  pull_policy: never
+
+services:
+  maps:
+    image: nginx:stable-alpine@sha256:583b7f2fce1cdb8da5ad5c39ebd3c33b98b87d493190e548bdee1fa8c619c311
+    depends_on:
+      - routing
+    restart: unless-stopped
+    ports:
+      - "${TRAVELTRACE_MAPS_BIND:-127.0.0.1}:${TRAVELTRACE_MAPS_PORT:-8080}:80"
+    volumes:
+      - type: bind
+        source: ./deploy/maps/nginx.conf
+        target: /etc/nginx/conf.d/default.conf
+        read_only: true
+        bind:
+          create_host_path: false
+      - type: bind
+        source: ./data/maps/hubei.pmtiles
+        target: /maps/hubei.pmtiles
+        read_only: true
+        bind:
+          create_host_path: false
+
+  routing:
+    <<: *valhalla
+    command: ["valhalla_service", "/routing/valhalla.json", "2"]
+    restart: unless-stopped
+    volumes:
+      - type: bind
+        source: ./data/maps/routing
+        target: /routing
+        read_only: true
+        bind:
+          create_host_path: false
+
+  build-routing:
+    <<: *valhalla
+    profiles: ["map-build"]
+    entrypoint: ["/bin/sh", "/build-routing.sh"]
+    network_mode: none
+    volumes:
+      - type: bind
+        source: ./deploy/maps/build-routing.sh
+        target: /build-routing.sh
+        read_only: true
+        bind:
+          create_host_path: false
+      - type: bind
+        source: ./data/maps/source/hubei.osm.pbf
+        target: /source/hubei.osm.pbf
+        read_only: true
+        bind:
+          create_host_path: false
+      - type: bind
+        source: ./data/maps/routing
+        target: /routing
