@@ -1,8 +1,25 @@
 # TravelTrace 项目上下文
 
-TravelTrace 是旅行代理数据库综合实验，也作为校招和实习求职的全栈项目。技术选型见 [techSelection.md](techSelection.md)。
+TravelTrace 是旅行代理数据库综合实验，也作为校招和实习求职的全栈项目。业务范围、角色和压测设计见 [需求设计](docs/requirements/README.md)，技术选型见 [techSelection.md](techSelection.md)。
 
-- 后端规划使用 Go 1.21+ 和 Gin，前端规划使用 Vue 3、TypeScript、Vite、Arco Design 和高德地图。
+- 后端规划使用 Go 1.23+ 和 Gin，前端规划使用 Vue 3、TypeScript、Vite 和 Arco Design。地图覆盖湖北全省，底图自托管，站内预览与压测均使用本地地图资源。
 - 技术方案列出了 Redis、JWT 和 RBAC，并规划使用 Docker Compose 编排本地服务。
 - 关系型数据库、数据库访问方案、消息队列、RBAC 实现和压测工具仍有备选项。
-- 初始化仓库时，项目已有技术选型文档，应用代码尚未搭建。
+
+## 代码变更 RFC
+
+每次代码变更新建一份 `docs/rfc/YYYYMMDD-HHmm-简短主题.md`，与对应代码一并提交。涉及多个文件的一次变更共用一份 RFC。
+
+RFC 按以下顺序填写，每项一行。原因和方案各用一句话，禁止扩展为长篇说明。
+
+```markdown
+- 时间 YYYY-MM-DD HH:mm ±HH:mm
+- 署名 修改人
+- 修改位置 仓库相对路径及相关模块
+- 原因 为什么需要这次改动
+- 方案 这次改动怎么做
+```
+
+## 开发与测试
+
+执行 [开发与测试流程](docs/architecture/development-workflow.md)。本地不部署数据库容器，默认 Go 测试隔离外部依赖，真实数据库验证按需通过 SSH 隧道连接服务器测试数据库。交付时说明实际检查结果和待验证项。

@@ -9,3 +9,7 @@ coverage.out
 /data/maps/*.pmtiles
 /data/maps/source/
 /data/maps/routing/
+/data/generated/*
+!/data/generated/.gitkeep
+/apps/api/server
+*.tsbuildinfo
