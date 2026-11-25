@@ -35,8 +35,9 @@ npm run dev
 - apps/api 和 apps/web 保存前后端工程。
 - contracts 保存 OpenAPI 契约，deploy 保存部署配置，data 保存运行数据。
 - [项目结构](docs/architecture/project-structure.md)
-- [开发与测试流程](docs/architecture/development-workflow.md)
+- [开发与测试流程](docs/development/README.md)
+- [文档导航](docs/README.md)
 - [需求设计](docs/requirements/README.md)
-- [地图部署](docs/map-deployment.md)
+- [地图部署](docs/map/deployment.md)
 
 已有根目录 compose.yaml 用于地图服务。完整应用的服务器部署将在后续接入。

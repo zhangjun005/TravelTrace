@@ -6,6 +6,7 @@ TravelTrace 采用单仓库、多应用目录结构，前后端放在同一仓�
 
 ```text
 TravelTrace/
+├─ .agents/skills/                  # 项目级技能
 ├─ apps/
 │  ├─ api/                         # Go 后端
 │  │  ├─ cmd/server/               # 服务启动入口
@@ -50,7 +51,14 @@ TravelTrace/
 │  └─ fixtures/
 ├─ docs/
 │  ├─ requirements/
+│  ├─ database/
+│  ├─ backend/
+│  ├─ frontend/
+│  ├─ map/
+│  ├─ performance/
+│  ├─ data/
 │  ├─ architecture/
+│  ├─ development/
 │  ├─ api/
 │  └─ rfc/
 ├─ .env.example
@@ -62,11 +70,12 @@ TravelTrace/
 ## 目录约定
 
 - `apps/api` 按业务模块组织后端代码，每个模块集中维护处理器、服务、数据访问、模型和请求响应类型。
-- `apps/web` 按业务模块组织页面和状态，使用布局、路由守卫和权限配置区分游客、旅行社、合作主体与平台管理端。
+- `apps/web` 按业务模块组织页面和状态，使用布局、路由守卫和权限配置区分游客、旅行社、服务供应商与平台管理端。
 - `contracts/openapi.yaml` 作为前后端接口基准，记录认证、权限、错误码、分页、地图坐标和路线响应格式。
 - `deploy` 保存应用、中间件和地图服务的部署配置，当前地图服务继续放在 `deploy/maps`。
 - `data` 保存地图、示例和生成数据，大型运行数据不提交到 Git，并记录来源、版本、校验值和生成命令。
-- `docs/requirements` 只描述业务需求结构，架构和实现说明分别放在 `docs/architecture` 与代码中。
+- `docs/requirements` 维护业务需求与阶段计划，地图、性能和数据结构分别放在 `docs/map`、`docs/performance` 和 `docs/data`，架构放在 `docs/architecture`，开发测试流程放在 `docs/development`，执行技能放在 `.agents/skills`。完整入口见 [文档导航](../README.md)。
+- 数据库、后端与前端的详细设计分别维护在 `docs/database`、`docs/backend` 和 `docs/frontend`，`docs/data` 汇总数据结构并链接详细设计。
 
 ## 服务访问关系
 
@@ -92,7 +101,7 @@ Nginx
 2. 定义登录、用户、行程和地图接口契约。
 3. 建立数据库迁移与基础 RBAC 表。
 4. 接入地图点位和本地路线接口。
-5. 完成游客端行程页面，再扩展旅行社、合作主体和平台管理端。
+5. 完成游客端行程页面，再扩展旅行社、服务供应商和平台管理端。
 6. 加入造数、压测和监控配置。
 
 ## 本地开发与服务器运行

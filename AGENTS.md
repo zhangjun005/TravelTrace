@@ -1,6 +1,6 @@
 # TravelTrace 项目上下文
 
-TravelTrace 是旅行代理数据库综合实验，也作为校招和实习求职的全栈项目。业务范围、角色和压测设计见 [需求设计](docs/requirements/README.md)，技术选型见 [techSelection.md](techSelection.md)。
+TravelTrace 是旅行代理数据库综合实验，也作为校招和实习求职的全栈项目。文档入口见 [文档导航](docs/README.md)，业务范围与角色见 [需求设计](docs/requirements/README.md)，压测设计见 [性能与压测](docs/performance/test-plan.md)，技术选型见 [techSelection.md](techSelection.md)。
 
 - 后端规划使用 Go 1.23+ 和 Gin，前端规划使用 Vue 3、TypeScript、Vite 和 Arco Design。地图覆盖湖北全省，底图自托管，站内预览与压测均使用本地地图资源。
 - 技术方案列出了 Redis、JWT 和 RBAC，并规划使用 Docker Compose 编排本地服务。
@@ -22,4 +22,4 @@ RFC 按以下顺序填写，每项一行。原因和方案各用一句话，禁�
 
 ## 开发与测试
 
-执行 [开发与测试流程](docs/architecture/development-workflow.md)。本地不部署数据库容器，默认 Go 测试隔离外部依赖，真实数据库验证按需通过 SSH 隧道连接服务器测试数据库。交付时说明实际检查结果和待验证项。
+开发、测试及已授权部署任务使用项目技能 [traveltrace-development](.agents/skills/traveltrace-development/SKILL.md)，详细流程见 [开发与测试](docs/development/README.md)。本地不部署数据库容器，默认 Go 测试隔离外部依赖，真实数据库验证按需通过 SSH 隧道连接服务器测试数据库。交付时说明实际检查结果和待验证项。
