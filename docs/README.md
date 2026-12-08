@@ -10,7 +10,7 @@
 | frontend | 角色入口、页面导航与交互设计 | [前端设计](frontend/README.md) |
 | data | 核心实体、数据表与关键结构的汇总入口 | [核心数据](data/core-data.md) |
 | architecture | 工程结构和运行架构 | [项目结构](architecture/project-structure.md) |
-| development | 开发测试流程、环境分工和发布验证 | [开发流程](development/README.md) |
+| development | 开发测试流程、环境分工和验证记录 | [开发流程](development/README.md)、[验证记录](development/verification.md) |
 | api | 后续接口使用说明，接口契约维护在 contracts/openapi.yaml | [接口契约](../contracts/openapi.yaml) |
 | rfc | 每次代码变更的五行记录 | [RFC 规范](../AGENTS.md) |
 
