@@ -33,13 +33,13 @@ begin
     from schema_migrations
     order by version desc
     limit 1;
-    if current_version is distinct from 1 then
-        raise exception '迁移版本应为 1，实际为 %', current_version;
+    if current_version is null or current_version < 1 then
+        raise exception '迁移版本应至少为 1，实际为 %', current_version;
     end if;
     if is_dirty then
         raise exception '迁移处于 dirty 状态';
     end if;
-    raise notice '迁移版本=1，dirty=false';
+    raise notice '迁移版本=% 且 dirty=false', current_version;
 end $$;
 
 -- == 2 初始化种子 ==

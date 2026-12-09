@@ -4,7 +4,7 @@
 
 本文件维护概念结构、关系基数、版本边界、逻辑表结构、物理类型、约束、索引依据和迁移策略，引用业务流程与规则编号。数据库与访问方案的最终选型同步到 [技术选型](../../techSelection.md)。
 
-当前进展：选型已确定，全局核心实体走查完成；首批切片（身份、机构与访问基础）已实现迁移、数据层与种子，并于 2026-12-09 通过服务器真实 PostgreSQL 验证，见 [验证记录](../development/verification.md)。后续切片按 [开发流程](../development/README.md#阶段推进) 增量补齐，不预先为全部业务完成物理设计。
+当前进展：选型已确定，全局核心实体走查完成；首批切片（身份、机构与访问基础）、第二批（机构资料与主页，含旧字段升级回填）、第三批（游客注销与个人资料生命周期）均已实现并分别于 2026-12-09 通过服务器真实 PostgreSQL 验证，见 [验证记录](../development/verification.md)。后续切片按 [开发流程](../development/README.md#阶段推进) 增量补齐，不预先为全部业务完成物理设计。
 
 ## 选型与通用约定
 
@@ -92,7 +92,7 @@
 
 ### 状态对象
 
-带生命周期的对象只记录当前状态与转换依据，状态取值与转换条件以 [业务流程](../requirements/business-flows.md#状态与转换) 为唯一权威，数据库 `check` 约束只保证取值合法，转换合法性由业务层校验并写入审计。首批落地机构、员工账号、游客账号、供应商类别授权四类状态列；其余状态随对应切片增加。
+带生命周期的对象只记录当前状态与转换依据，状态取值与转换条件以 [业务流程](../requirements/business-flows.md#状态与转换) 为唯一权威，数据库 `check` 约束只保证取值合法，转换合法性由业务层校验并写入审计。首批落地机构、员工账号、游客账号、供应商类别授权四类状态列，第二批增加机构资质审核版本状态，第三批增加游客注销申请状态；其余状态随对应切片增加。
 
 终止型状态（已确认、已取消、已拒绝、已关闭、已失效、已撤回）不提供回退转换，需要继续业务时新建记录并关联来源（RULE-24、RULE-31）。
 
@@ -296,13 +296,13 @@
 
 | 内容 | 位置 | 说明 |
 | --- | --- | --- |
-| 结构迁移 | `apps/api/migrations/0001_identity.up.sql`、`.down.sql` | golang-migrate 命名，嵌入二进制 |
+| 结构迁移 | `apps/api/migrations/0001_identity.*`、`0002_org_profile.*`、`0003_visitor_deletion.*` | golang-migrate 命名，嵌入二进制 |
 | 迁移命令 | `apps/api/cmd/migrate` | 读取 `DATABASE_URL`，执行 `up`/`down -n`，输出当前版本 |
-| 生成查询 | `apps/api/queries/identity.sql` → `apps/api/internal/store` | sqlc 生成，`sqlc.yaml` 维护 schema 与查询路径 |
+| 生成查询 | `apps/api/queries/identity.sql`、`org_profile.sql`、`visitor_deletion.sql` → `apps/api/internal/store` | sqlc 生成，`sqlc.yaml` 维护 schema 与查询路径 |
 | 连接池 | `apps/api/internal/db` | pgxpool 构造、健康检查、关闭 |
 | 种子数据 | `apps/api/seeds/0001_platform.sql` | 服务类别、系统角色、首批权限与角色权限 |
 | 初始化命令 | `apps/api/cmd/seed` | 应用种子；读取环境变量创建平台首位管理员（口令哈希运行时生成，不落仓库） |
-| 演示数据 | `scripts/seed/0001_identity_demo.sql` | 身份、机构与类别授权的最小关联样例，显式导入指定开发或演示库，演示口令仅演示用途 |
+| 演示数据 | `scripts/seed/0001_identity_demo.sql`、`0002_org_profile_demo.sql`、`0003_visitor_deletion_demo.sql` | 各切片最小关联样例，显式导入指定开发或演示库，演示口令仅演示用途 |
 | 本地检查 | `apps/api` | `gofmt -l .`、`go vet ./...`、`go test ./...`、`go build ./...`；本地无数据库，迁移与种子行为登记为待验证项 |
 
 ### 种子与初始化
@@ -312,12 +312,146 @@
 - 首批权限：成员管理、角色查看、机构入驻审核、类别审核与撤销、游客账号治理、审计查看，供 P4 鉴权逐项接入。
 - 平台首位管理员：由 `cmd/seed` 读取受控环境变量创建，口令哈希运行时生成；仓库与种子文件不保存明文或固定哈希。
 
+## 第二批切片：机构资料与主页
+
+范围：FLOW-18 机构资料与主页维护、RULE-27 的资质变更审核部分。机构资质材料从 0001 的单一字段升级为不可变版本，公开主页改为当前行加修改快照。
+
+不纳入本批：公开资料与资质材料的附件表（附件接入后替换 `logo_ref` 与 `material` 中的引用）、资质失效对报价的连带处理（报价切片按 RULE-05、RULE-27 实现）。
+
+### 表清单
+
+#### iam_org_qualification_version
+
+| 字段 | 类型 | 空值 / 默认 | 约束与说明 |
+| --- | --- | --- | --- |
+| id | bigint identity | not null | 主键 |
+| org_id | bigint | not null | FK→`iam_organization` |
+| version_no | integer | not null | 机构内递增，`unique (org_id, version_no)` |
+| status | text | not null default `'pending'` | check：`pending`、`approved`、`rejected`、`withdrawn` |
+| legal_name | text | null | 主体法定名称 |
+| license_no | text | null | 证照编号 |
+| material | jsonb | not null default `'{}'` | 证照与资质材料引用及说明 |
+| submitted_by_staff_id | bigint | null | FK→`iam_staff_account`，申请提交人 |
+| submitted_at | timestamptz | null | 提交时间 |
+| reviewed_by_staff_id | bigint | null | FK→`iam_staff_account`，须为平台员工 |
+| reviewed_at | timestamptz | null | 审核时间 |
+| review_comment | text | null | 审核意见 |
+| withdrawn_at | timestamptz | null | 申请方撤销时间 |
+| created_at / updated_at | timestamptz | not null default now() | `updated_at` 由触发器维护 |
+
+约束与索引：同一机构同时最多一份待审核申请，`create unique index ... (org_id) where status = 'pending'`；索引 `(org_id, status)` 供审核队列与历史查询。
+
+#### iam_organization 变更
+
+| 变更 | 说明 |
+| --- | --- |
+| 新增 `current_qualification_version_id` | FK→`iam_org_qualification_version`；待审期间沿用该版本，批准后更新 |
+| 删除 `application_material` | 数据在 0002 回填为各机构第 1 版资质记录后删除 |
+
+#### iam_org_public_profile
+
+| 字段 | 类型 | 空值 / 默认 | 约束与说明 |
+| --- | --- | --- | --- |
+| org_id | bigint | not null | 主键，FK→`iam_organization`（`on delete cascade`） |
+| intro | text | null | 机构介绍 |
+| logo_ref | text | null | 标识引用；附件表接入后改为附件标识 |
+| contact_phone | text | null | 公开联系电话 |
+| contact_email | text | null | 公开联系邮箱 |
+| business_hours | text | null | 营业时间 |
+| service_area | text | null | 服务区域描述；地图覆盖细化后评估结构化 |
+| updated_by_staff_id | bigint | null | FK→`iam_staff_account`，最后修改人 |
+| created_at / updated_at | timestamptz | not null default now() | |
+
+#### iam_org_public_profile_revision
+
+| 字段 | 类型 | 空值 / 默认 | 约束与说明 |
+| --- | --- | --- | --- |
+| id | bigint identity | not null | 主键 |
+| org_id | bigint | not null | FK→`iam_organization`（`on delete cascade`） |
+| snapshot | jsonb | not null | 保存时的公开资料快照 |
+| changed_by_staff_id | bigint | null | FK→`iam_staff_account` |
+| created_at | timestamptz | not null default now() | 修改时间 |
+
+索引：`(org_id, created_at)` 供查看历史。
+
+### 迁移与回填
+
+0002 创建版本表、公开资料表与机构当前版本指针，并执行一次性回填：0001 的 `application_material` 转为各机构第 1 版资质记录（已启用或已停用机构记为 `approved`，待审核记为 `pending`，已驳回记为 `rejected`），批准版本写为当前版本指针，随后删除旧列。
+
+回填只影响升级前已有申请材料的机构；新库在迁移后由种子与业务写入版本。下行迁移恢复空 `application_material` 列并删除新表，回填数据不写回旧列，仅用于测试库回滚。
+
+### 关键不变量
+
+1. 同一机构资质版本号唯一，且同时最多一份待审核申请；申请方可撤销，驳回后可重新提交新版本。
+2. 当前批准版本指针必须指向本机构 `approved` 版本；待审期间页面与依赖业务沿用当前版本。
+3. 公开资料每机构一行，保存即更新主页并追加修订快照，不经过平台审核；主体法定名称与证照变更走资质版本审核。
+4. 审核与撤销记录操作人、时间与意见并写入审计（RULE-09、RULE-27）。
+
+### 演示数据与验证
+
+`scripts/seed/0002_org_profile_demo.sql` 为演示旅行社生成公开主页、首次修订快照与一份待审核资质变更；验证登记为 V-003，自动化集成测试位于 `apps/api/integration`，手工断言脚本为 `scripts/verify/0002_org_profile.sql`。
+
+## 第三批切片：游客注销与个人资料生命周期
+
+范围：FLOW-22 游客注销与个人资料处置、RULE-32 个人资料生命周期。
+
+不纳入本批：会话与登录失效（P4 鉴权实现）、名册/绑定/未确认业务的实际清理（随对应切片实现）。本批建立注销申请与处置记录、账号匿名化字段，并登记各领域在注销时的处置义务。
+
+### 表清单
+
+#### iam_visitor_deletion_request
+
+| 字段 | 类型 | 空值 / 默认 | 约束与说明 |
+| --- | --- | --- | --- |
+| id | bigint identity | not null | 主键 |
+| visitor_id | bigint | not null | FK→`iam_visitor_account` |
+| status | text | not null default `'processing'` | check：`processing`、`withdrawn`、`completed` |
+| requested_at | timestamptz | not null default now() | 发起时间 |
+| withdrawn_at | timestamptz | null | 撤回时间 |
+| completed_at | timestamptz | null | 完成时间 |
+| handled_by_staff_id | bigint | null | FK→`iam_staff_account`，处理人 |
+| disposition | jsonb | null | 已删除或匿名化的字段与关联清单，不保留多余个人资料 |
+| retention_plan | jsonb | null | 保留依据、字段与到期处置 |
+| created_at / updated_at | timestamptz | not null default now() | `updated_at` 由触发器维护 |
+
+约束与索引：同一游客同时最多一个处理中申请，`create unique index ... (visitor_id) where status = 'processing'`；索引 `(visitor_id, requested_at)`、`(status)`。
+
+#### iam_visitor_account 变更
+
+| 变更 | 说明 |
+| --- | --- |
+| `phone`、`password_hash` 允许为空 | 注销完成时匿名化；手机号唯一约束下多个空值可并存 |
+| 新增 `deleted_at` | 注销完成时间；非空表示已注销并匿名化 |
+| 新增 check | `deleted_at is null or status = 'disabled'`，注销账号不得处于启用状态 |
+
+### 注销处置清单
+
+后续切片新增包含个人数据或关联游客账号的表时，必须在本表登记处置方式，并在该切片验证中覆盖。
+
+| 数据域 | 注销时的处置 | 实现位置 |
+| --- | --- | --- |
+| 账号与登录 | 申请生效后撤销登录会话、禁止新业务；完成时匿名化手机号、邮箱与口令并记录注销时间 | 本批表结构；会话与访问控制 P4 |
+| 常用名册、关系标签、未确认同行资料 | 删除或匿名化；解除账号绑定与待回应邀请 | 名册与同行切片 |
+| 未确认询价与方案 | 取消并终结，通知关联旅行社 | 询价与方案切片 |
+| 已确认业务快照 | 按最小必要原则保留可解释业务所需字段，记录依据、字段与到期处置 | 报价与确认切片 |
+| 处理记录 | 只保留处理结果、依据与时间，不含多余个人资料 | 本批 |
+
+### 关键不变量
+
+1. 同一游客同时最多一个处理中申请；处理中可撤回或完成，完成后不可恢复，撤回后可重新申请。
+2. `deleted_at` 非空的账号必须处于停用状态；注销完成不物理删除历史业务数据。
+3. 处置与留存计划记录删除或匿名化范围、保留依据与到期处置，不保留多余个人资料。
+4. 各领域清理义务按处置清单随对应切片实现，未实现前不得把游客注销标记为全链路完成。
+
+### 演示数据与验证
+
+`scripts/seed/0003_visitor_deletion_demo.sql` 为演示游客生成处理中注销申请；完成与匿名化流程由验证脚本在回滚事务中覆盖。验证登记为 V-004，自动化集成测试位于 `apps/api/integration`，手工断言脚本为 `scripts/verify/0003_visitor_deletion.sql`。
+
 ## 后续切片与扩展位置
 
-| 后续切片 | 新增内容 | 与首批的关系 |
+| 后续切片 | 新增内容 | 与已落地切片的关系 |
 | --- | --- | --- |
-| FLOW-18 机构资料与主页（下一批） | `iam_org_public_profile` 当前行与修订、`iam_org_qualification_version` 版本表、机构表当前批准版本指针 | 复用本批机构、员工与审计；审核动作复用平台权限 |
-| FLOW-22 游客注销（随账号治理切片） | `iam_visitor_deletion_request` 与资料处置记录 | 复用游客账号；处置按 RULE-32 匿名化而非删除业务历史 |
+| 附件与资料权限 | 附件表与业务对象关联，替换 `logo_ref`、`material` 中的引用 | 复用机构资料与审计，导出与权限按 RULE-22 |
 | 行程、方案、名单 | `trv_` 前缀数据表与版本表 | 引用机构、员工、游客账号与角色权限 |
 | 资源与供应 | `sup_` 前缀数据表与供应条件版本 | 引用服务类别、供应商机构与类别授权 |
 | 计价与报价 | `prc_` 前缀数据表与绑定、快照 | 引用行程版本、供应条件版本、规则版本 |
@@ -325,4 +459,4 @@
 
 ## 真实数据库验证
 
-本地不部署数据库容器，上述迁移、种子与数据层行为在服务器专用测试数据库验证，执行要求见 [服务器验证批次](../development/README.md#服务器验证批次)。自动化集成测试位于 `apps/api/integration`（`integration` 构建标签，读取 `TT_TEST_DATABASE_URL`），覆盖迁移重复执行、种子幂等与唯一、外键、状态约束；手工断言脚本为 `scripts/verify/0001_identity.sql`，以回滚事务执行写测试，不保留测试数据。V-001、V-002 已于 2026-12-09 在服务器 PostgreSQL 16 通过，执行记录见 [验证记录](../development/verification.md)；后续切片按批次重复该验证流程。
+本地不部署数据库容器，上述迁移、种子与数据层行为在服务器专用测试数据库验证，执行要求见 [服务器验证批次](../development/README.md#服务器验证批次)。自动化集成测试位于 `apps/api/integration`（`integration` 构建标签，读取 `TT_TEST_DATABASE_URL`），覆盖迁移重复执行、种子幂等与唯一、外键、状态约束；手工断言脚本在 `scripts/verify`，以回滚事务执行写测试，不保留测试数据。V-001、V-002 已于 2026-12-09 在服务器 PostgreSQL 16 通过；第二批 V-003 已登记待执行，执行记录见 [验证记录](../development/verification.md)。

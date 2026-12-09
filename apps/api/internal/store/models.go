@@ -8,20 +8,65 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 )
 
+// 机构公开主页资料当前行；按维护权限更新并保留修订记录
+type IamOrgPublicProfile struct {
+	OrgID int64   `json:"org_id"`
+	Intro *string `json:"intro"`
+	// 标识引用；附件表在后续切片接入后改为附件标识
+	LogoRef          *string            `json:"logo_ref"`
+	ContactPhone     *string            `json:"contact_phone"`
+	ContactEmail     *string            `json:"contact_email"`
+	BusinessHours    *string            `json:"business_hours"`
+	ServiceArea      *string            `json:"service_area"`
+	UpdatedByStaffID *int64             `json:"updated_by_staff_id"`
+	CreatedAt        pgtype.Timestamptz `json:"created_at"`
+	UpdatedAt        pgtype.Timestamptz `json:"updated_at"`
+}
+
+// 公开资料修改快照，只追加，用于回到历史内容
+type IamOrgPublicProfileRevision struct {
+	ID               int64              `json:"id"`
+	OrgID            int64              `json:"org_id"`
+	Snapshot         []byte             `json:"snapshot"`
+	ChangedByStaffID *int64             `json:"changed_by_staff_id"`
+	CreatedAt        pgtype.Timestamptz `json:"created_at"`
+}
+
+// 机构资质审核版本；每机构第 1 版来自首次入驻，后续变更新增版本
+type IamOrgQualificationVersion struct {
+	ID        int64 `json:"id"`
+	OrgID     int64 `json:"org_id"`
+	VersionNo int32 `json:"version_no"`
+	// pending 待审核、approved 已批准、rejected 已驳回、withdrawn 已撤销
+	Status    string  `json:"status"`
+	LegalName *string `json:"legal_name"`
+	LicenseNo *string `json:"license_no"`
+	// 证照与资质材料引用及说明，只看本机构授权员工与有权平台人员
+	Material           []byte             `json:"material"`
+	SubmittedByStaffID *int64             `json:"submitted_by_staff_id"`
+	SubmittedAt        pgtype.Timestamptz `json:"submitted_at"`
+	ReviewedByStaffID  *int64             `json:"reviewed_by_staff_id"`
+	ReviewedAt         pgtype.Timestamptz `json:"reviewed_at"`
+	ReviewComment      *string            `json:"review_comment"`
+	WithdrawnAt        pgtype.Timestamptz `json:"withdrawn_at"`
+	CreatedAt          pgtype.Timestamptz `json:"created_at"`
+	UpdatedAt          pgtype.Timestamptz `json:"updated_at"`
+}
+
 // 机构主体与入驻审核状态；机构类型创建后不可改
 type IamOrganization struct {
-	ID      int64  `json:"id"`
-	OrgType string `json:"org_type"`
-	Name    string `json:"name"`
-	Status  string `json:"status"`
-	// 首次入驻申请材料，仅本机构授权员工与有权平台人员可见
-	ApplicationMaterial []byte             `json:"application_material"`
-	AppliedAt           pgtype.Timestamptz `json:"applied_at"`
-	ReviewedByStaffID   *int64             `json:"reviewed_by_staff_id"`
-	ReviewedAt          pgtype.Timestamptz `json:"reviewed_at"`
-	ReviewComment       *string            `json:"review_comment"`
-	CreatedAt           pgtype.Timestamptz `json:"created_at"`
-	UpdatedAt           pgtype.Timestamptz `json:"updated_at"`
+	ID                int64              `json:"id"`
+	OrgType           string             `json:"org_type"`
+	Name              string             `json:"name"`
+	Status            string             `json:"status"`
+	AppliedAt         pgtype.Timestamptz `json:"applied_at"`
+	ReviewedByStaffID *int64             `json:"reviewed_by_staff_id"`
+	ReviewedAt        pgtype.Timestamptz `json:"reviewed_at"`
+	ReviewComment     *string            `json:"review_comment"`
+	CreatedAt         pgtype.Timestamptz `json:"created_at"`
+	UpdatedAt         pgtype.Timestamptz `json:"updated_at"`
+	// 当前批准的资质版本；待审期间沿用该版本
+	CurrentQualificationVersionID *int64 `json:"current_qualification_version_id"`
 }
 
 // 权限点目录，编码稳定，随 P4 鉴权增量补齐
@@ -99,15 +144,34 @@ type IamSupplierCategoryAuthorization struct {
 type IamVisitorAccount struct {
 	ID                int64              `json:"id"`
 	DisplayName       string             `json:"display_name"`
-	Phone             string             `json:"phone"`
+	Phone             *string            `json:"phone"`
 	Email             *string            `json:"email"`
-	PasswordHash      string             `json:"password_hash"`
+	PasswordHash      *string            `json:"password_hash"`
 	Status            string             `json:"status"`
 	DisabledReason    *string            `json:"disabled_reason"`
 	DisabledAt        pgtype.Timestamptz `json:"disabled_at"`
 	DisabledByStaffID *int64             `json:"disabled_by_staff_id"`
 	CreatedAt         pgtype.Timestamptz `json:"created_at"`
 	UpdatedAt         pgtype.Timestamptz `json:"updated_at"`
+	// 注销完成时间；非空表示账号已注销且个人字段已匿名化
+	DeletedAt pgtype.Timestamptz `json:"deleted_at"`
+}
+
+// 游客注销申请与资料处置记录；完成后账号不可恢复
+type IamVisitorDeletionRequest struct {
+	ID               int64              `json:"id"`
+	VisitorID        int64              `json:"visitor_id"`
+	Status           string             `json:"status"`
+	RequestedAt      pgtype.Timestamptz `json:"requested_at"`
+	WithdrawnAt      pgtype.Timestamptz `json:"withdrawn_at"`
+	CompletedAt      pgtype.Timestamptz `json:"completed_at"`
+	HandledByStaffID *int64             `json:"handled_by_staff_id"`
+	// 已删除或匿名化的字段与关联清单，不保留多余个人资料
+	Disposition []byte `json:"disposition"`
+	// 保留依据、字段与到期处置，用于确认快照的最小保留
+	RetentionPlan []byte             `json:"retention_plan"`
+	CreatedAt     pgtype.Timestamptz `json:"created_at"`
+	UpdatedAt     pgtype.Timestamptz `json:"updated_at"`
 }
 
 // 游客账号停用或恢复的治理记录，只追加

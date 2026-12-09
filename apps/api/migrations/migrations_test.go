@@ -86,3 +86,51 @@ func TestFirstMigrationDefinesIdentityTables(t *testing.T) {
 		}
 	}
 }
+
+func TestSecondMigrationDefinesOrgProfile(t *testing.T) {
+	content, err := files.ReadFile("0002_org_profile.up.sql")
+	if err != nil {
+		t.Fatalf("read second migration: %v", err)
+	}
+	text := string(content)
+	for _, table := range []string{
+		"iam_org_qualification_version",
+		"iam_org_public_profile",
+		"iam_org_public_profile_revision",
+	} {
+		if !strings.Contains(text, "create table "+table+" (") {
+			t.Errorf("second migration does not define table %q", table)
+		}
+	}
+	for _, fragment := range []string{
+		"current_qualification_version_id",
+		"drop column application_material",
+		"uq_iam_org_qualification_version_pending",
+	} {
+		if !strings.Contains(text, fragment) {
+			t.Errorf("second migration is missing %q", fragment)
+		}
+	}
+}
+
+func TestThirdMigrationDefinesVisitorDeletion(t *testing.T) {
+	content, err := files.ReadFile("0003_visitor_deletion.up.sql")
+	if err != nil {
+		t.Fatalf("read third migration: %v", err)
+	}
+	text := string(content)
+	if !strings.Contains(text, "create table iam_visitor_deletion_request (") {
+		t.Error("third migration does not define iam_visitor_deletion_request")
+	}
+	for _, fragment := range []string{
+		"uq_iam_visitor_deletion_request_active",
+		"iam_visitor_account_deleted_status_check",
+		"add column deleted_at",
+		"alter column phone drop not null",
+		"alter column password_hash drop not null",
+	} {
+		if !strings.Contains(text, fragment) {
+			t.Errorf("third migration is missing %q", fragment)
+		}
+	}
+}

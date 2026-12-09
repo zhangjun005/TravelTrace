@@ -4,7 +4,7 @@
 
 ## 已实现表
 
-P3 首批（身份、机构与访问基础）已落地以下表，表结构、约束与索引依据见 [数据库设计](../database/README.md#首批切片身份机构与访问基础)。
+P3 首批（身份、机构与访问基础）已落地以下表，表结构、约束与索引依据见 [数据库设计](../database/README.md#首批切片身份机构与访问基础)；第二批（机构资料与主页）见 [对应设计](../database/README.md#第二批切片机构资料与主页)。
 
 | 表 | 内容 | 主要关系或约束 |
 | --- | --- | --- |
@@ -16,6 +16,11 @@ P3 首批（身份、机构与访问基础）已落地以下表，表结构、�
 | `iam_role`、`iam_permission`、`iam_role_permission`、`iam_staff_role` | 角色、权限点与分配 | 角色按机构类型划分，多角色取权限并集 |
 | `iam_supplier_category_authorization` | 供应商类别申请与授权 | 每机构每类别一行当前状态 |
 | `sys_audit_log` | 审计日志 | 追加写，覆盖 RULE-09 要求的操作 |
+| `iam_org_qualification_version` | 机构资质审核版本 | 每机构版本号唯一，同时最多一份待审核；机构以当前批准版本指针引用 |
+| `iam_org_public_profile`、`iam_org_public_profile_revision` | 机构公开主页当前行与修订快照 | 每机构一行；保存即更新并追加修订，不经过平台审核 |
+| `iam_visitor_deletion_request` | 游客注销申请与资料处置记录 | 同游客同时最多一个处理中；完成不可恢复，处置与留存依据留痕 |
+
+第二批迁移把 0001 中 `iam_organization.application_material` 回填为各机构第 1 版资质记录后删除该列，机构资质以版本表为准。第三批把游客账号的手机号与口令哈希改为可空并新增 `deleted_at`，注销完成时匿名化必要个人字段（RULE-32）。
 
 ## 实体草案
 

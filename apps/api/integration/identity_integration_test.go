@@ -18,6 +18,9 @@ import (
 	"traveltrace/api/seeds"
 )
 
+// expectedSchemaVersion 是当前迁移的最新版本；新增迁移时同步更新。
+const expectedSchemaVersion = 3
+
 // TestIdentityBatchIntegration 验证首批身份、机构与访问基础的迁移、种子与约束行为。
 // 仅在显式启用 integration 构建标签并设置 TT_TEST_DATABASE_URL 时运行，
 // 目标必须是专用测试数据库；测试数据全部在事务内回滚，不保留测试记录。
@@ -63,8 +66,8 @@ func applyMigrations(t *testing.T, ctx context.Context, dsn string) {
 	if err != nil {
 		t.Fatalf("读取迁移版本: %v", err)
 	}
-	if version != 1 {
-		t.Fatalf("迁移版本应为 1，实际为 %d", version)
+	if version != expectedSchemaVersion {
+		t.Fatalf("迁移版本应为 %d，实际为 %d", expectedSchemaVersion, version)
 	}
 	if dirty {
 		t.Fatal("迁移处于 dirty 状态")
