@@ -1,0 +1,24 @@
+# 服务器数据库服务（PostgreSQL 16）
+# 仅在服务器按需开机时启动，端口绑定回环地址，本地经 SSH 隧道访问。
+# 环境变量由同目录或部署目录的 .env 提供，不写入仓库：
+#   POSTGRES_USER、POSTGRES_PASSWORD、POSTGRES_DB、TRAVELTRACE_PG_DATA、TRAVELTRACE_DB_PORT
+name: traveltrace
+
+services:
+  database:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:?POSTGRES_USER is required}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD is required}
+      POSTGRES_DB: ${POSTGRES_DB:-postgres}
+      TZ: Asia/Shanghai
+    ports:
+      - "127.0.0.1:${TRAVELTRACE_DB_PORT:-5432}:5432"
+    volumes:
+      - ${TRAVELTRACE_PG_DATA:-/opt/traveltrace/pgdata}:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 10s
+      timeout: 5s
+      retries: 6

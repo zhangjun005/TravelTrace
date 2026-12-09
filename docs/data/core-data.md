@@ -1,6 +1,23 @@
 # 核心数据
 
-以下为已有实体草案。数据库设计在需求确认后按 [P3 阶段](../requirements/design-plan.md) 展开，详细内容统一维护在 [数据库设计](../database/README.md)；本文件后续汇总表与关键结构并链接到对应设计。
+以下为已有实体草案。数据库概念结构、关系基数、版本边界与表设计统一维护在 [数据库设计](../database/README.md)；本文件汇总已实现的核心表与关键结构并链接到对应设计。
+
+## 已实现表
+
+P3 首批（身份、机构与访问基础）已落地以下表，表结构、约束与索引依据见 [数据库设计](../database/README.md#首批切片身份机构与访问基础)。
+
+| 表 | 内容 | 主要关系或约束 |
+| --- | --- | --- |
+| `ref_service_category` | 服务类别参考数据 | 稳定编码，资源、类别授权与筛选共用 |
+| `iam_organization` | 机构主体与入驻审核状态 | 类型分平台、旅行社、供应商；审核人须为平台员工 |
+| `iam_staff_account` | 机构员工账号 | 只属一个机构，手机号唯一 |
+| `iam_visitor_account` | 游客账号 | 归属具体个人，手机号唯一 |
+| `iam_visitor_status_record` | 游客停用与恢复治理记录 | 只追加，记录操作人、原因与时间 |
+| `iam_role`、`iam_permission`、`iam_role_permission`、`iam_staff_role` | 角色、权限点与分配 | 角色按机构类型划分，多角色取权限并集 |
+| `iam_supplier_category_authorization` | 供应商类别申请与授权 | 每机构每类别一行当前状态 |
+| `sys_audit_log` | 审计日志 | 追加写，覆盖 RULE-09 要求的操作 |
+
+## 实体草案
 
 | 实体 | 主要关系或约束 |
 | --- | --- |

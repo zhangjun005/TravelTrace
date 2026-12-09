@@ -1,6 +1,8 @@
 .env
 .env.*
 !.env.example
+*.local.yml
+server.local.yml
 node_modules/
 dist/
 *.exe

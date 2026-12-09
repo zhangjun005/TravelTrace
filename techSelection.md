@@ -7,10 +7,11 @@
 
 | 分类 | 技术/库 | 说明 |
 | :--- | :--- | :--- |
-| **开发语言** | **Go (1.23+)** | 核心后端开发语言 |
+| **开发语言** | **Go (1.25+)** | 核心后端开发语言 |
 | **Web 框架** | **Gin** | HTTP 路由、参数绑定校验、中间件管理 |
-| **关系型数据库** | **PostgreSQL** 或 **MySQL 8.0** | 核心关系型数据持久化 |
-| **数据库访问/ORM** | **`sqlc` + `pgx`** 或 **GORM** | 数据库驱动与 ORM / 类型安全 SQL 代码生成 |
+| **关系型数据库** | **PostgreSQL 16（已选定）** | 核心关系型数据持久化；支持互斥区间排他约束、部分索引与 JSONB 快照，见 [数据库设计](docs/database/README.md) |
+| **数据库访问** | **`pgx` v5 + `sqlc`（已选定）** | 类型安全 SQL 代码生成与连接池；查询原文在 apps/api/queries，生成代码在 internal/store |
+| **数据库迁移** | **`golang-migrate`（已选定）** | 只增迁移，嵌入二进制由 apps/api/cmd/migrate 执行 |
 | **缓存中间件** | **Redis 7.x (`go-redis/v9`)** | 高速缓存、Lua 脚本执行、分布式锁 |
 | **并发控制工具** | **`golang.org/x/sync/singleflight`** | 并发请求合并，防缓存击穿 |
 | **消息队列** | **RocketMQ** 或 **RabbitMQ** 或 **Kafka** | 异步消息通信、延时消息处理 |

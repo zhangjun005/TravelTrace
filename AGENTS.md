@@ -2,9 +2,9 @@
 
 TravelTrace 是旅行代理数据库综合实验，也作为校招和实习求职的全栈项目。文档入口见 [文档导航](docs/README.md)，业务范围与角色见 [需求设计](docs/requirements/README.md)，压测设计见 [性能与压测](docs/performance/test-plan.md)，技术选型见 [techSelection.md](techSelection.md)。
 
-- 后端规划使用 Go 1.23+ 和 Gin，前端规划使用 Vue 3、TypeScript、Vite 和 Arco Design。地图覆盖湖北全省，底图自托管，站内预览与压测均使用本地地图资源。
+- 后端使用 Go 1.25+ 和 Gin，前端规划使用 Vue 3、TypeScript、Vite 和 Arco Design。地图覆盖湖北全省，底图自托管，站内预览与压测均使用本地地图资源。
 - 技术方案列出了 Redis、JWT 和 RBAC，并规划使用 Docker Compose 编排服务器服务，本地按需运行地图服务。
-- 关系型数据库、数据库访问方案、消息队列、RBAC 实现和压测工具仍有备选项。
+- 数据库采用 PostgreSQL 16，访问层使用 pgx 与 sqlc，迁移使用 golang-migrate，细节见 [数据库设计](docs/database/README.md)；消息队列、RBAC 实现和压测工具仍有备选项。
 
 ## 代码变更 RFC
 

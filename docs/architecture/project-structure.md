@@ -9,15 +9,23 @@ TravelTrace/
 ├─ .agents/skills/                  # 项目级技能
 ├─ apps/
 │  ├─ api/                         # Go 后端
-│  │  ├─ cmd/server/               # 服务启动入口
+│  │  ├─ cmd/
+│  │  │  ├─ server/                # 服务启动入口
+│  │  │  ├─ migrate/               # 结构迁移命令
+│  │  │  └─ seed/                  # 初始化数据与平台首位管理员
 │  │  ├─ internal/
 │  │  │  ├─ config/
+│  │  │  ├─ db/                    # PostgreSQL 连接池
 │  │  │  ├─ middleware/
 │  │  │  ├─ modules/               # auth、users、organizations、itineraries、accommodations、quotations、map、admin
 │  │  │  ├─ repository/
-│  │  │  └─ router/
-│  │  ├─ migrations/
-│  │  ├─ seeds/
+│  │  │  ├─ router/
+│  │  │  └─ store/                 # sqlc 生成的查询代码
+│  │  ├─ integration/              # 集成测试（integration 构建标签）
+│  │  ├─ migrations/               # 结构迁移，只增不改
+│  │  ├─ queries/                  # sqlc 查询原文
+│  │  ├─ seeds/                    # 幂等初始化数据
+│  │  ├─ sqlc.yaml
 │  │  └─ go.mod
 │  └─ web/                         # Vue 3 前端
 │     ├─ src/
@@ -93,7 +101,7 @@ Nginx
 
 ## 当前状态
 
-仓库已建立 Gin API、Vue 前端、健康检查接口契约及规划目录占位；已有离线地图部署配置和数据目录，业务模块与完整应用的服务器部署待后续实现。
+仓库已建立 Gin API、Vue 前端、健康检查接口契约及规划目录占位；已有离线地图部署配置和数据目录。数据库已选定 PostgreSQL 16，P3 首批身份、机构与访问基础已实现迁移、数据层、种子与初始化命令，并通过服务器真实数据库验证；业务模块与完整应用的服务器部署待后续实现。
 
 ## 实施顺序与开发流程
 
