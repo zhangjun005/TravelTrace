@@ -1,0 +1,67 @@
+# 完整应用编排骨架（P4 起逐步接入真实镜像与配置）
+# 用法：docker compose --env-file /opt/traveltrace/.env -f deploy/compose/app.yaml up -d
+# 环境变量见 docs/deploy/README.md；地图服务暂由仓库根目录 compose.yaml 单独编排。
+name: traveltrace-app
+
+services:
+  database:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:?POSTGRES_USER is required}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD is required}
+      POSTGRES_DB: ${POSTGRES_DB:-postgres}
+      TZ: Asia/Shanghai
+    ports:
+      - "127.0.0.1:${TRAVELTRACE_DB_PORT:-5432}:5432"
+    volumes:
+      - ${TRAVELTRACE_PG_DATA:-/opt/traveltrace/pgdata}:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+    command: ["redis-server", "--appendonly", "yes", "--appendfsync", "everysec"]
+    ports:
+      - "127.0.0.1:${TRAVELTRACE_REDIS_PORT:-6379}:6379"
+    volumes:
+      - ${TRAVELTRACE_REDIS_DATA:-/opt/traveltrace/redisdata}:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+
+  api:
+    build:
+      context: ../..
+      dockerfile: deploy/api/Dockerfile
+    restart: unless-stopped
+    environment:
+      API_ADDR: 0.0.0.0:8081
+      DATABASE_URL: postgres://${POSTGRES_USER}:${POSTGRES_PASSWORD}@database:5432/${POSTGRES_DB:-postgres}?sslmode=disable
+    ports:
+      - "127.0.0.1:${TRAVELTRACE_API_PORT:-8081}:8081"
+    depends_on:
+      database:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:8081/api/health"]
+      interval: 15s
+      timeout: 5s
+      retries: 6
+
+  web:
+    build:
+      context: ../..
+      dockerfile: deploy/web/Dockerfile
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:${TRAVELTRACE_WEB_PORT:-8088}:80"
+    depends_on:
+      api:
+        condition: service_healthy

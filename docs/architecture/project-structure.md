@@ -42,10 +42,11 @@ TravelTrace/
 ├─ contracts/
 │  └─ openapi.yaml                 # 前后端接口契约
 ├─ deploy/
-│  ├─ compose/
-│  ├─ api/
-│  ├─ web/
-│  └─ maps/
+│  ├─ scripts/                     # 服务器初始化脚本
+│  ├─ compose/                     # 数据库与应用编排
+│  ├─ api/                         # Go API 镜像
+│  ├─ web/                         # 前端镜像与 Nginx 配置
+│  └─ maps/                        # 离线地图与算路服务
 ├─ data/
 │  ├─ maps/
 │  ├─ seeds/
@@ -67,6 +68,7 @@ TravelTrace/
 │  ├─ data/
 │  ├─ architecture/
 │  ├─ development/
+│  ├─ deploy/
 │  ├─ api/
 │  └─ rfc/
 ├─ .env.example
